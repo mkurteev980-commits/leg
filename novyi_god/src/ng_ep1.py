@@ -145,6 +145,16 @@ def anchor(ctx, cx, cy, t):
     ctx.move_to(-20, -50); ctx.curve_to(0, -66, 30, -64, 50, -46); ctx.set_line_width(3); col(ctx, '#5a4030'); ctx.stroke()
     ctx.restore(); ctx.restore()
 
+def ded_pic(ctx, cx, cy, t):
+    """фото Деда Мороза в новостях (врезка справа)"""
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(0.03*math.sin(t*2))
+    rrect(ctx, -66, -66, 132, 132, 6); col(ctx, '#ffffff'); ctx.fill_preserve(); ctx.set_line_width(4); col(ctx, OUT); ctx.stroke()
+    ctx.save(); ctx.rectangle(-58, -58, 116, 116); ctx.clip(); col(ctx, '#2e5a50'); ctx.paint()
+    ctx.translate(0, 8); ctx.scale(0.42, 0.42); C.ded_head(ctx, {}); ctx.restore()
+    rrect(ctx, -60, 44, 120, 24, 4); col(ctx, '#d42020'); ctx.fill()
+    setf(ctx, 17); tw = ctx.text_extents('ОПАСЕН').x_advance; ctx.move_to(-tw/2, 62); col(ctx, '#ffffff'); ctx.show_text('ОПАСЕН')
+    ctx.restore()
+
 def tv_screen(ctx, t, mode):
     sx, sy, sw, sh = 112, 822, 336, 240
     ctx.save(); rrect(ctx, sx, sy, sw, sh, 12); ctx.clip()
@@ -152,7 +162,8 @@ def tv_screen(ctx, t, mode):
         ctx.rectangle(sx, sy, sw, sh); col(ctx, '#0b0c10'); ctx.fill()
     else:
         ctx.rectangle(sx, sy, sw, sh); col(ctx, '#1f3f7a'); ctx.fill()
-        anchor(ctx, sx + sw/2, sy + 78, t)
+        anchor(ctx, sx + 104, sy + 78, t)
+        ded_pic(ctx, sx + 252, sy + 72, t)
         ctx.rectangle(sx, sy + 150, sw, 54); col(ctx, '#d42020' if int(t*4) % 2 else '#ff3030'); ctx.fill()
         setf(ctx, 38); tw = ctx.text_extents('ЭКСТРЕННО').x_advance; ctx.move_to(sx + sw/2 - tw/2, sy + 190); col(ctx, '#ffffff'); ctx.show_text('ЭКСТРЕННО')
         ctx.rectangle(sx, sy + 204, sw, 36); col(ctx, '#0e1530'); ctx.fill()
@@ -202,26 +213,31 @@ def timer(ctx, t):
         if f <= t < f + 0.6: on = 1.0 if int((t - f)*6.6) % 2 == 0 else 0.15
     B.timer(ctx, hh, 780, 260, on)
 
-def _cap_word(ctx, w, x, y, size, fill):
-    setf(ctx, size)
-    for dy, a in ((10, 0.18), (7, 0.25), (4, 0.35)):
-        ctx.move_to(x, y + dy); ctx.text_path(w); col(ctx, '#0d0c12', a); ctx.fill()
-    ctx.move_to(x, y); ctx.text_path(w); ctx.set_line_width(5); ctx.set_line_join(cairo.LINE_JOIN_ROUND)
-    col(ctx, '#1a1820'); ctx.stroke_preserve(); col(ctx, fill); ctx.fill()
+SUBF = 'Montserrat Black'
+def subf(ctx, size):
+    ctx.select_font_face(SUBF, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); ctx.set_font_size(size)
 
+def _cap_word(ctx, w, x, y, size, fill):
+    subf(ctx, size)
+    for dy, a in ((12, 0.25), (8, 0.3), (4, 0.4)):
+        ctx.move_to(x + dy*0.3, y + dy); ctx.text_path(w); col(ctx, '#05040a', a); ctx.fill()
+    ctx.move_to(x, y); ctx.text_path(w); ctx.set_line_width(4); ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+    col(ctx, '#0d0c12', 0.7); ctx.stroke_preserve(); col(ctx, fill); ctx.fill()
+
+SUBSIZE, SUBMAXW = 132, 960
 _PAGES = None
 def pages():
-    """страницы до 2 строк: (t0, t1, [[(слово, старт, ключ)]])"""
+    """страницы до 2 строк крупным шрифтом: (t0, t1, [[(СЛОВО, старт, ключ)]])"""
     global _PAGES
     if _PAGES is not None: return _PAGES
-    s = cairo.ImageSurface(cairo.FORMAT_RGB24, 10, 10); ctx = cairo.Context(s); setf(ctx, 78)
-    sp = ctx.text_extents('  ').x_advance*1.05; out = []
+    s = cairo.ImageSurface(cairo.FORMAT_RGB24, 10, 10); ctx = cairo.Context(s); subf(ctx, SUBSIZE)
+    sp = SUBSIZE*0.28; out = []
     for c in CLIPS:
-        ws = [(w.lstrip('*'), c['t'] + a, w.startswith('*'), c['t'] + b) for w, a, b in c['words']]
+        ws = [(w.lstrip('*').upper(), c['t'] + a, w.startswith('*'), c['t'] + b) for w, a, b in c['words']]
         lines, cur, wid = [], [], 0
         for w in ws:
             tw = ctx.text_extents(w[0]).x_advance
-            if cur and wid + sp + tw > 900: lines.append(cur); cur, wid = [], 0
+            if cur and (wid + sp + tw > SUBMAXW or len(cur) >= 3): lines.append(cur); cur, wid = [], 0
             wid += (sp if cur else 0) + tw; cur.append(w)
         lines.append(cur)
         for k in range(0, len(lines), 2):
@@ -235,19 +251,19 @@ def subtitles(ctx, t):
     for p in pages():
         if p[0] <= t < p[1]: pg = p
     if not pg: return
-    lines = pg[2]; size = 78
-    setf(ctx, size); sp0 = ctx.text_extents('  ').x_advance*1.05
+    lines = pg[2]; size = SUBSIZE
+    subf(ctx, size); sp0 = size*0.28
     mw = max(sum(ctx.text_extents(w).x_advance for w, _, _ in L) + sp0*(len(L) - 1) for L in lines)
-    if mw > 990: size *= 990/mw
-    y0 = 1560 - (len(lines) - 1)*size*0.5
+    if mw > 1000: size *= 1000/mw
+    lh = size*1.02; y0 = 1520 - (len(lines) - 1)*lh/2 + size*0.36
     for li, L in enumerate(lines):
-        setf(ctx, size); sp = ctx.text_extents('  ').x_advance*1.05
+        subf(ctx, size); sp = size*0.28
         wid = [ctx.text_extents(w).x_advance for w, _, _ in L]
         x = W/2 - (sum(wid) + sp*(len(L) - 1))/2
         for (w, ts, key), ww in zip(L, wid):
-            c = '#8e8e9e' if t < ts else ('#ff2a2a' if key else '#ffffff')
-            sc = 1 + 0.1*max(0, 1 - (t - ts)/0.13) if t >= ts else 1
-            ctx.save(); ctx.translate(x + ww/2, y0 + li*size*1.06); ctx.scale(sc, sc); _cap_word(ctx, w, -ww/2, 0, size, c); ctx.restore()
+            c = '#9a9cad' if t < ts else ('#ff3b2a' if key else '#ffffff')
+            sc = 1 + 0.12*max(0, 1 - (t - ts)/0.13) if t >= ts else 1
+            ctx.save(); ctx.translate(x + ww/2, y0 + li*lh); ctx.scale(sc, sc); _cap_word(ctx, w, -ww/2, 0, size, c); ctx.restore()
             x += ww + sp
 
 def sfx_words(ctx, t):
