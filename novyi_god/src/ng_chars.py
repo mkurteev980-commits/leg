@@ -73,7 +73,7 @@ def draw_lesha(ctx, x, floor, st={}):
     # большие уши, круглая голова
     head_base(ctx, 56, 66, SK_L, 0.7)
     for sx in (-1, 1): ellipse(ctx, sx*58, 6, 16, 22, SK_L, 5)
-    face(ctx, dict(er=22, ex=24, ey=-4, iris='#7a5230', lid=0.1, lashes=False, bags=False, bw=6, bc='#3a2416', my=40, mk=0.85, blush=True),
+    face(ctx, {**dict(er=22, ex=24, ey=-4, iris='#7a5230', lid=0.1, lashes=False, bags=False, bw=6, bc='#3a2416', my=40, mk=0.85, blush=True), **st.get('sp', {})},
          F(**{**dict(look=(0.4, 0.0), mouth='O', brow=-0.9, pup=0.75), **st.get('face', {})}))
     # тёмно-каштановые волосы: косая чёлка на глаз + вихры на макушке
     ctx.move_to(-62, -6); ctx.curve_to(-74, -98, 70, -104, 62, -10); ctx.curve_to(56, -36, 40, -40, 30, -34)
@@ -122,8 +122,14 @@ def draw_katya(ctx, x, floor, st={}):
         for k, r in enumerate((26, 30, 24)): ellipse(ctx, sx*k*14, -10 + k*14, r, r*0.9, '#c98a4a', 5)
         ctx.restore(); ellipse(ctx, sx*56, -48, 10, 10, '#e03a3a', 4)
     head_base(ctx, 60, 64, SK_K, 0.78)
-    face(ctx, dict(er=25, ex=25, ey=0, iris='#3f7fc0', lid=0.0, lashes=True, bags=False, bw=5, bc='#9a6030', my=40, mk=0.7, blush=True),
+    face(ctx, {**dict(er=25, ex=25, ey=0, iris='#3f7fc0', lid=0.0, lashes=True, bags=False, bw=5, bc='#9a6030', my=40, mk=0.7, blush=True), **st.get('sp', {})},
          F(**{**dict(look=(-0.3, -0.2), mouth='E', brow=-0.4, pup=1.0, blush=0.7), **st.get('face', {})}))
+    if st.get('tears'):
+        for sx in (-1, 1):
+            for k in range(2):
+                ctx.move_to(sx*(18 + k*12), 22); ctx.curve_to(sx*(20 + k*12), 50, sx*(14 + k*12), 70, sx*(18 + k*12), 96)
+                ctx.set_line_width(7); ctx.set_line_cap(cairo.LINE_CAP_ROUND); col(ctx, '#6bc6ff', 0.85); ctx.stroke()
+    if st.get('sweat'): sweat(ctx, 54, -30, 0.8)
     # чёлка ровная, с проборчиком
     ctx.move_to(-62, -4); ctx.curve_to(-70, -92, 70, -92, 62, -4); ctx.curve_to(58, -30, 40, -34, 30, -30); ctx.line_to(-30, -30)
     ctx.curve_to(-40, -34, -58, -30, -62, -4); fill_stroke(ctx, '#c98a4a', 6)
@@ -266,9 +272,13 @@ def draw_mama(ctx, x, floor, st={}):
     head_base(ctx, 50, 70, SK_M, 0.6)
     face(ctx, dict(er=20, ex=22, ey=-8, iris='#4f7fa0', lid=0.22, lashes=True, bags=False, bw=4, bc='#8a6a3a', my=42, mk=0.9, blush=True),
          F(**{**dict(look=(0.5, 0.1), mouth='A', brow=0.5), **st.get('face', {})}))
-    ctx.move_to(-56, 0); ctx.curve_to(-66, -92, 66, -92, 56, 0); ctx.curve_to(40, -50, -10, -60, -56, 0); fill_stroke(ctx, '#e0b870', 6)   # светлые волосы
-    ellipse(ctx, 0, -86, 34, 26, '#e0b870', 6)                          # пучок
-    for sx in (-1, 1): ellipse(ctx, sx*58, 30, 5, 5, '#e3b23c', 3)       # серёжки
+    ctx.move_to(-58, 20); ctx.curve_to(-66, -40, 66, -40, 58, 20); ctx.line_to(60, -30); ctx.line_to(-60, -30); ctx.close_path(); fill_stroke(ctx, '#e0b870', 6)
+    ctx.move_to(-50, -36); ctx.curve_to(-30, -4, -10, -10, 0, -20); ctx.curve_to(10, -6, 30, -6, 46, -30); ctx.line_to(46, -44); ctx.line_to(-50, -44); ctx.close_path(); fill_stroke(ctx, '#e0b870', 5)   # чёлка из-под шапки
+    ctx.move_to(-64, -34); ctx.curve_to(-70, -130, 70, -130, 64, -34); ctx.close_path(); fill_stroke(ctx, '#d9c4a0', 6)   # меховая шапка
+    rnd2 = random.Random(5)
+    for k in range(30): ctx.move_to(rnd2.uniform(-56, 56), rnd2.uniform(-110, -42)); ctx.rel_line_to(3, 10); ctx.set_line_width(3); col(ctx, '#b8a07a'); ctx.stroke()
+    for sx in (-1, 1):
+        ctx.arc(sx*56, 44, 13, 0, 2*math.pi); ctx.set_line_width(8); col(ctx, OUT); ctx.stroke_preserve(); ctx.set_line_width(4); col(ctx, '#e3b23c'); ctx.stroke()   # серьги-кольца
     ctx.restore()
 
 def draw_papa(ctx, x, floor, st={}):
@@ -297,8 +307,13 @@ def draw_papa(ctx, x, floor, st={}):
     ctx.save(); ctx.translate(*head); ctx.rotate(math.radians(st.get('tilt', 2)))
     head_base(ctx, 62, 80, SK_P, 0.82)
     ctx.move_to(-60, 20); ctx.curve_to(-56, 90, 56, 90, 60, 20); ctx.curve_to(40, 60, -40, 60, -60, 20); col(ctx, '#3a2a20', 0.28); ctx.fill()   # щетина
-    face(ctx, dict(er=17, ex=26, ey=-6, iris='#5a4636', lid=0.2, lashes=False, bags=True, bw=8, bc='#2a1d18', my=48, mk=0.9, blush=False),
+    face(ctx, dict(er=17, ex=26, ey=-6, iris='#5a4636', lid=0.2, lashes=False, bags=True, bw=8, bc='#2a1d18', my=52, mk=0.9, blush=False),
          F(**{**dict(look=(-0.4, 0.1), mouth='M', brow=0.0), **st.get('face', {})}))
+    rr = random.Random(2)
+    for k in range(70):
+        px, py = rr.uniform(-54, 54), rr.uniform(30, 76)
+        if abs(px) < 60 - (py - 30)*0.6: ellipse(ctx, px, py, 1.6, 1.6, '#3a2a20', 0, 0.6)
+    ctx.move_to(-34, 40); ctx.curve_to(-20, 26, 20, 26, 34, 40); ctx.curve_to(20, 36, 4, 38, 0, 34); ctx.curve_to(-4, 38, -20, 36, -34, 40); fill_stroke(ctx, '#3a2a20', 4)   # усы
     for sx in (-1, 1): rrect(ctx, sx*26 - 24, -28, 48, 38, 10); ctx.set_line_width(5); col(ctx, OUT); ctx.stroke()   # очки
     ctx.move_to(-2, -12); ctx.line_to(2, -12); ctx.set_line_width(5); ctx.stroke()
     # вязаная шапка-бини
@@ -306,31 +321,171 @@ def draw_papa(ctx, x, floor, st={}):
     rrect(ctx, -70, -50, 140, 28, 8); fill_stroke(ctx, '#d48a26', 5); ellipse(ctx, 0, -120, 18, 16, '#f4f1ea', 5)
     ctx.restore()
 
-# ============================================================== лайнап
+
+# ============================================================== ДЕД МОРОЗ (итог: вариант Б)
+COAT, COAT_D, FUR, FUR_D, MASK = '#8e2a26', '#5e1a18', '#e6dcc4', '#b9ac8c', '#f3ead8'
+
+def matted(ctx, pts_fn, n, r, seed):
+    """свалявшийся мех: комки вдоль линии"""
+    rnd = random.Random(seed)
+    for k in range(n):
+        x, y = pts_fn(k/(n - 1)); rr = r*rnd.uniform(0.7, 1.25)
+        ellipse(ctx, x + rnd.uniform(-4, 4), y + rnd.uniform(-5, 5), rr, rr*rnd.uniform(0.7, 1.1), FUR if k % 3 else FUR_D, 4)
+
+def torn_mitten(ctx, p, ang, fingers=True):
+    ctx.save(); ctx.translate(*p); ctx.rotate(ang)
+    if fingers:                                                  # пальцы в 1,5 раза длиннее, торчат из дыры
+        for a in (-0.42, -0.14, 0.14, 0.4):
+            for lw, c in ((14, OUT), (7, '#d9d3c4')):
+                ctx.move_to(18, a*20); ctx.line_to(18 + 92*math.cos(a), 92*math.sin(a)); ctx.set_line_width(lw); ctx.set_line_cap(cairo.LINE_CAP_ROUND); col(ctx, c); ctx.stroke()
+            ellipse(ctx, 18 + 92*math.cos(a), 92*math.sin(a), 4, 3, '#4a3a30', 0)      # грязные ногти
+    ctx.move_to(-30, -26); ctx.line_to(14, -28); ctx.line_to(24, -14); ctx.line_to(16, -4); ctx.line_to(28, 6); ctx.line_to(18, 16); ctx.line_to(22, 26); ctx.line_to(-30, 26); ctx.close_path()
+    fill_stroke(ctx, COAT_D, 6)
+    for k in range(3): ctx.move_to(-20 + k*10, -20); ctx.line_to(-24 + k*10, 18); ctx.set_line_width(2); col(ctx, '#000000', 0.3); ctx.stroke()
+    ctx.move_to(-6, -26); ctx.line_to(-2, -14); ctx.line_to(-8, -6); ctx.set_line_width(3); col(ctx, OUT); ctx.stroke()   # шов-дыра
+    ctx.restore()
+
+def ded_head(ctx, st):
+    head_base(ctx, 66, 84, MASK, 0.8)
+    ellipse(ctx, -26, -44, 22, 10, '#ffffff', 0, 0.55)           # блик пластика
+    ctx.move_to(-66, -10); ctx.curve_to(-72, 10, -68, 30, -60, 44); ctx.set_line_width(3); col(ctx, '#b0a68e'); ctx.stroke()
+    ctx.move_to(40, -60); ctx.line_to(52, -40); ctx.line_to(46, -30); ctx.set_line_width(2.5); col(ctx, '#8a7a60'); ctx.stroke()   # трещина
+    for sx in (-1, 1):                                            # тёмные круги + чёрные точки без бликов
+        ellipse(ctx, sx*27, -6, 30, 26, '#3a2a30', 0, 0.45)
+        ellipse(ctx, sx*27, -6, 20, 17, '#2a1c22', 0, 0.55)
+        ellipse(ctx, sx*27 + st.get('look', 0)*4, -6, 7.5, 7.5, '#050405', 0)
+        ctx.move_to(sx*8, -38); ctx.curve_to(sx*22, -44, sx*38, -42, sx*50, -32); ctx.set_line_width(10); ctx.set_line_cap(cairo.LINE_CAP_ROUND); col(ctx, FUR); ctx.stroke()
+        ctx.move_to(sx*8, -38); ctx.curve_to(sx*22, -44, sx*38, -42, sx*50, -32); ctx.set_line_width(2); col(ctx, OUT); ctx.stroke()
+    ellipse(ctx, 0, 20, 15, 12, '#d07070', 5)
+    for sx in (-1, 1): ellipse(ctx, sx*46, 24, 15, 9, '#c07070', 0, 0.45)
+    # борода: свалявшаяся, клочьями
+    ctx.move_to(-66, 10); ctx.curve_to(-84, 120, -44, 196, 0, 214); ctx.curve_to(44, 196, 84, 120, 66, 10)
+    ctx.curve_to(52, 40, 30, 52, 0, 52); ctx.curve_to(-30, 52, -52, 40, -66, 10); fill_stroke(ctx, FUR, 6)
+    rnd = random.Random(11)
+    for k in range(14):                                           # колтуны
+        x0 = rnd.uniform(-50, 50); y0 = rnd.uniform(90, 190 - abs(x0)*0.8)
+        ellipse(ctx, x0, y0, rnd.uniform(8, 14), rnd.uniform(10, 18), FUR_D, 3, 0.9)
+    for k in range(24):
+        x0 = rnd.uniform(-56, 56); y0 = rnd.uniform(70, 180 - abs(x0))
+        ctx.move_to(x0, y0); ctx.curve_to(x0 + 4, y0 + 10, x0 - 4, y0 + 18, x0 + 2, y0 + 26); ctx.set_line_width(2.5); col(ctx, '#8a7a5a'); ctx.stroke()
+    for sx in (-1, 1):                                            # клочья на краю бороды
+        for k in range(4):
+            yy = 60 + k*36; xx = sx*(70 - k*12)
+            poly(ctx, [(xx, yy), (xx + sx*14, yy + 10), (xx - sx*2, yy + 22)], FUR, 4)
+    # улыбка ДО УШЕЙ поверх бороды — не двигается
+    w = 70; my = 58
+    ctx.move_to(-w, my - 22); ctx.curve_to(-w*0.55, my + 34, w*0.55, my + 34, w, my - 22); ctx.curve_to(w*0.45, my + 4, -w*0.45, my + 4, -w, my - 22)
+    fill_stroke(ctx, '#f6f1e2', 5)
+    for k in range(-6, 7):
+        xx = k*w*0.15; yy = my + 2 - abs(k)*2.2
+        ctx.move_to(xx, yy - 2); ctx.line_to(xx, yy + 18 - abs(k)*1.6); ctx.set_line_width(2.5); col(ctx, '#6b6050'); ctx.stroke()
+    ctx.move_to(-w*0.8, my - 8); ctx.curve_to(-w*0.3, my + 4, w*0.3, my + 4, w*0.8, my - 8); ctx.set_line_width(3); col(ctx, '#8a3040'); ctx.stroke()
+    for sx in (-1, 1): ctx.move_to(sx*w, my - 22); ctx.line_to(sx*(w + 8), my - 32); ctx.set_line_width(4); col(ctx, OUT); ctx.stroke()
+    # шапка: мятая, с проплешинами
+    ctx.move_to(-72, -40); ctx.curve_to(-80, -150, 60, -160, 72, -40); ctx.close_path(); fill_stroke(ctx, COAT, 6)
+    ellipse(ctx, 24, -100, 14, 10, COAT_D, 0, 0.8); ellipse(ctx, -30, -80, 10, 7, '#2a1a14', 0, 0.5)
+    matted(ctx, lambda t: (-84 + 168*t, -44 + math.sin(t*9)*3), 12, 18, 4)
+
+def draw_ded(ctx, x, floor, st={}):
+    """рост ≈1,3× папы (~1100 px), сгорблен, шуба до пола с пятнами, мешок за спиной"""
+    hip = np.array([x, floor - 500 + st.get('drop', 0)])
+    hunch = st.get('hunch', 14)
+    sh, u, n = frame_of(hip, hunch, 380)
+    hem = floor - 18
+    pts = [(x - 176, hem), (x + 170, hem), sh + n*122, sh - n*122]
+    boot(ctx, x - 70, floor - 4, -1, '#2a1a14'); boot(ctx, x + 70, floor - 4, 1, '#2a1a14')
+    if st.get('bag', True):
+        ctx.save(); ctx.translate(sh[0] - 150, sh[1] + 170); ctx.rotate(-0.2)
+        ctx.move_to(-80, 200); ctx.curve_to(-130, 20, -50, -80, 0, -90); ctx.curve_to(50, -80, 130, 20, 80, 200); ctx.close_path(); fill_stroke(ctx, '#6b2a22', 6)
+        ellipse(ctx, 20, 80, 30, 20, '#2a1a14', 0, 0.4); ctx.move_to(-24, -84); ctx.line_to(24, -84); ctx.set_line_width(10); col(ctx, '#8a7a50'); ctx.stroke()
+        ctx.restore()
+    body_shade(ctx, pts, COAT)
+    for k in range(5):
+        ax = x - 120 + k*60; ctx.move_to(ax, hem - 10); ctx.curve_to(ax - 6, hem - 140, ax + 8, hem - 260, ax + (k - 2)*10, sh[1] + 170); ctx.set_line_width(3.5); col(ctx, COAT_D); ctx.stroke()
+    ctx.save(); path(ctx, pts); ctx.clip()                       # 3 тёмных пятна
+    for dx, dy, r in ((-90, 220, 34), (70, 420, 28), (-30, 640, 40)):
+        for j in range(4): ellipse(ctx, x + dx + j*7 - 10, sh[1] + dy + (j % 2)*8, r*(1 - j*0.15), r*0.7*(1 - j*0.1), '#2a1210', 0, 0.35)
+    ctx.restore()
+    matted(ctx, lambda t: (x - 186 + 362*t, hem - 10), 18, 24, 7)             # мех по низу
+    a_, b_ = (sh[0], sh[1] + 30), (x, hem - 40)
+    for lw, c in ((40, OUT), (28, FUR)): ctx.move_to(*a_); ctx.line_to(*b_); ctx.set_line_width(lw); col(ctx, c); ctx.stroke()
+    rr = random.Random(9)
+    for k in range(9):
+        t = rr.uniform(0.05, 0.95); ellipse(ctx, a_[0] + (b_[0]-a_[0])*t + rr.uniform(-8, 8), a_[1] + (b_[1]-a_[1])*t, rr.uniform(10, 16), rr.uniform(12, 20), FUR_D, 3, 0.85)
+    belt = hip + u*10; rrect(ctx, belt[0] - 136, belt[1] - 14, 272, 28, 8); fill_stroke(ctx, '#6a5a3a', 5)
+    rrect(ctx, x + 60, hip[1] + 150, 56, 48, 4); fill_stroke(ctx, '#5a3a2a', 4)   # заплатка
+    for k in range(3): ctx.move_to(x + 62, hip[1] + 160 + k*13); ctx.line_to(x + 114, hip[1] + 160 + k*13); ctx.set_line_width(2); col(ctx, OUT); ctx.stroke()
+    sL, sR = sh - n*112, sh + n*112
+    eL, hL = ik(sL, sh + np.array(st.get('tL', (-120, 330))), 190, 180, 1)
+    eR, hR = ik(sR, sh + np.array(st.get('tR', (150, 320))), 190, 180, -1)
+    tube(ctx, [sL, eL, hL], 64, COAT); tube(ctx, [sR, eR, hR], 64, COAT)
+    if st.get('staff', True):
+        ctx.move_to(hL[0], hL[1] - 340); ctx.line_to(hL[0] + 12, floor); ctx.set_line_width(22); col(ctx, OUT); ctx.stroke()
+        ctx.move_to(hL[0], hL[1] - 340); ctx.line_to(hL[0] + 12, floor); ctx.set_line_width(13); col(ctx, '#8a6a4a'); ctx.stroke()
+        sx_, sy_ = hL[0], hL[1] - 360
+        star = [(sx_ + math.cos(a)*(36 if k % 2 == 0 else 15), sy_ + math.sin(a)*(36 if k % 2 == 0 else 15)) for k, a in enumerate([-math.pi/2 + j*math.pi/5 for j in range(10)])]
+        poly(ctx, star, '#b8a050', 5)
+    for h_, e_ in ((hL, eL), (hR, eR)):
+        d = (h_ - e_)/np.linalg.norm(h_ - e_); c = h_ - d*22; nn = np.array([-d[1], d[0]])
+        matted(ctx, lambda t, c=c, nn=nn: tuple(c - nn*38 + nn*76*t), 5, 13, int(c[0]))
+        torn_mitten(ctx, h_, math.atan2(*(h_-e_)[::-1]), fingers=True)
+    neck(ctx, sh, u, n, 32, MASK)
+    matted(ctx, lambda t: tuple(sh - n*80 + n*160*t + u*6), 9, 18, 3)
+    head = sh + u*100 + n*30                                      # голова вперёд — сутулость
+    ctx.save(); ctx.translate(*head); ctx.rotate(math.radians(st.get('tilt', 14)))
+    ctx.scale(1.08, 1.08); ded_head(ctx, st)
+    ctx.restore()
+
+# ============================================================== эмоции
+EMO = {
+    'спокойствие': dict(face=dict(look=(0.2, 0.1), mouth='X', brow=0.0, pup=1.0)),
+    'страх':       dict(face=dict(look=(0.0, 0.0), mouth='O', brow=-1.6, pup=0.42), sp=dict(er=26), sweat=True),
+    'крик':        dict(face=dict(look=(0.0, -0.1), mouth='A', brow=-2.2, pup=0.6), sp=dict(mk=1.3, er=25)),
+    'шёпот':       dict(face=dict(look=(-0.9, 0.2), mouth='O', brow=-0.5, pup=0.9), sp=dict(mk=0.5)),
+}
+
 def lineup(out):
-    Wd, Hd = 3200, 1560
+    Wd, Hd = 2800, 1700
     surf = cairo.ImageSurface(cairo.FORMAT_RGB24, Wd, Hd); ctx = cairo.Context(surf)
     g = cairo.LinearGradient(0, 0, 0, Hd); g.add_color_stop_rgb(0, *hx('#1b2236')); g.add_color_stop_rgb(1, *hx('#0e1018'))
     ctx.rectangle(0, 0, Wd, Hd); ctx.set_source(g); ctx.fill()
     rnd = random.Random(1)
     for _ in range(160): ellipse(ctx, rnd.uniform(0, Wd), rnd.uniform(0, Hd), 3, 3, '#ffffff', 0, rnd.uniform(0.1, 0.35))
-    floor = 1390
+    floor = 1530
     ctx.move_to(0, floor + 6); ctx.line_to(Wd, floor + 6); ctx.set_line_width(3); col(ctx, '#ffffff', 0.15); ctx.stroke()
-    setfont(ctx, 60); t = 'КАК ВЫЖИТЬ В НОВОГОДНЮЮ НОЧЬ · ГЕРОИ'; ctx.move_to(Wd/2 - ctx.text_extents(t).x_advance/2, 100); col(ctx, '#ffffff'); ctx.show_text(t)
-    cast = [(260, lambda c, x, f: draw_lesha(c, x, f), 'ЛЁША', '12 лет · старший', '#e8404a'),
-            (590, lambda c, x, f: draw_katya(c, x, f), 'КАТЯ', '6 лет · письмо Деду', '#f08aa8'),
-            (1000, lambda c, x, f: draw_ded(c, x, f, var='A'), 'ДЕД МОРОЗ · А', 'классический, улыбка не двигается', '#ff5a5a'),
-            (1480, lambda c, x, f: draw_ded(c, x, f, var='B'), 'ДЕД МОРОЗ · Б', 'пластиковая маска, грязная шуба', '#c9a043'),
-            (1990, lambda c, x, f: draw_ded(c, x, f, {'bag': False}, var='C'), 'ДЕД МОРОЗ · В', 'синий, слишком высокий, длинные пальцы', '#6bb8ff'),
-            (2600, lambda c, x, f: draw_mama(c, x, f), 'МАМА', 'шуба · «никому не открывай»', '#e0b870'),
-            (2980, lambda c, x, f: draw_papa(c, x, f), 'ПАПА', 'ключи от машины', '#5fbf8f')]
+    setfont(ctx, 60); t = 'КАК ВЫЖИТЬ В НОВОГОДНЮЮ НОЧЬ · ГЕРОИ'; ctx.move_to(Wd/2 - ctx.text_extents(t).x_advance/2, 90); col(ctx, '#ffffff'); ctx.show_text(t)
+    cast = [(300, lambda c, x, f: draw_lesha(c, x, f), 'ЛЁША', '12 лет · старший', '#e8404a'),
+            (640, lambda c, x, f: draw_katya(c, x, f), 'КАТЯ', '6 лет · письмо Деду', '#f08aa8'),
+            (1250, lambda c, x, f: draw_ded(c, x, f), 'ДЕД МОРОЗ', 'в 1,3 раза выше папы · сгорблен · маска', '#ff5a5a'),
+            (1920, lambda c, x, f: draw_mama(c, x, f), 'МАМА', 'чёлка из-под шапки · серьги-кольца', '#e0b870'),
+            (2420, lambda c, x, f: draw_papa(c, x, f), 'ПАПА', 'щетина и усы · ключи', '#5fbf8f')]
     for x, fn, name, sub, c in cast:
-        contact_shadow(ctx, x, floor - 2, 150, 0.4)
+        contact_shadow(ctx, x, floor - 2, 170, 0.4)
         fn(ctx, x, floor)
-        chip(ctx, name, x, 190, 36, c)
-        for i, ln in enumerate(sub.split(' · ') if ' · ' in sub else sub.split(', ')):
-            setfont(ctx, 26); tw = ctx.text_extents(ln).x_advance; ctx.move_to(x - tw/2, floor + 70 + i*36); col(ctx, '#c9cbd6'); ctx.show_text(ln)
+        chip(ctx, name, x, 170, 36, c)
+        for i, ln in enumerate(sub.split(' · ')):
+            setfont(ctx, 26); tw = ctx.text_extents(ln).x_advance; ctx.move_to(x - tw/2, floor + 60 + i*34); col(ctx, '#c9cbd6'); ctx.show_text(ln)
+    surf.write_to_png(out)
+
+def emotions(out):
+    """крупные планы (голова и плечи): Лёша и Катя × 4 эмоции + слёзы Кати"""
+    cw, ch = 520, 640
+    Wd, Hd = cw*5 + 40, ch*2 + 140
+    surf = cairo.ImageSurface(cairo.FORMAT_RGB24, Wd, Hd); ctx = cairo.Context(surf)
+    ctx.rectangle(0, 0, Wd, Hd); col(ctx, '#12141c'); ctx.fill()
+    setfont(ctx, 50); t = 'ЭМОЦИИ'; ctx.move_to(Wd/2 - ctx.text_extents(t).x_advance/2, 70); col(ctx, '#ffffff'); ctx.show_text(t)
+    rows = [('ЛЁША', draw_lesha, 1.7, 614 + 200/1.7, {}), ('КАТЯ', draw_katya, 1.9, 426 + 200/1.9, {'letter': False})]
+    for r, (name, fn, sc, fl, extra) in enumerate(rows):
+        items = list(EMO.items()) + ([('слёзы (часть 2)', dict(face=dict(look=(0, 0.3), mouth='F', brow=-1.8, pup=0.9), tears=True))] if r == 1 else [])
+        for i, (emo, st) in enumerate(items):
+            x0, y0 = 20 + i*cw, 110 + r*ch
+            rrect(ctx, x0 + 8, y0, cw - 16, ch - 20, 20); col(ctx, '#232a3d'); ctx.fill()
+            ctx.save(); rrect(ctx, x0 + 8, y0, cw - 16, ch - 20, 20); ctx.clip()
+            ctx.translate(x0 + cw/2, y0 + 40); ctx.scale(sc, sc)
+            fn(ctx, 0, fl, {**st, **extra, 'phone': False, 'tL': (-60, 240), 'tR': (60, 240)})
+            ctx.restore()
+            chip(ctx, f'{name} · {emo.upper()}', x0 + cw/2, y0 + ch - 70, 26, '#e8404a' if r == 0 else '#f08aa8')
     surf.write_to_png(out)
 
 if __name__ == '__main__':
-    lineup(sys.argv[1] if len(sys.argv) > 1 else 'geroi.png'); print('ok')
+    lineup('geroi.png'); emotions('emocii.png'); print('ok')

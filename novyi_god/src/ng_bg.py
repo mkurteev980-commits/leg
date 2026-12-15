@@ -125,8 +125,6 @@ def prihozhaya(t=0, lamp=1.0):
     rrect(ctx, 830, 380, 200, 300, 90); fill_stroke(ctx, '#c9a043', 8)
     rrect(ctx, 846, 396, 168, 268, 80); ctx.set_source(grad(ctx, 846, 396, 1014, 664, [(0, '#c8d8e8'), (1, '#6a7a94')])); ctx.fill()
     ctx.move_to(880, 440); ctx.line_to(940, 400); ctx.move_to(890, 500); ctx.line_to(990, 430); ctx.set_line_width(6); col(ctx, '#ffffff', 0.4); ctx.stroke()
-    hh = (23 + (4 + t/60)/60) % 12
-    clock(ctx, 930, 220, 70, 11, int(4 + t/60) % 60)
     rrect(ctx, 800, 1150, 260, 360, 8); fill_stroke(ctx, '#8a5a32', 6)
     for k in range(2): rrect(ctx, 816, 1170 + k*170, 228, 150, 6); fill_stroke(ctx, '#9a6a42', 4); ellipse(ctx, 930, 1245 + k*170, 10, 8, '#c9a043', 3)
     rrect(ctx, 840, 1090, 140, 70, 14); fill_stroke(ctx, '#c0322e', 5)              # телефон
@@ -134,8 +132,13 @@ def prihozhaya(t=0, lamp=1.0):
     rrect(ctx, 870, 1100, 80, 50, 6); fill_stroke(ctx, '#f4f1ea', 3)
     ctx.move_to(990, 1080); ctx.curve_to(1040, 1120, 1000, 1150, 1050, 1180); ctx.set_line_width(4); col(ctx, OUT); ctx.stroke()
     rrect(ctx, 840, 760, 160, 100, 8); fill_stroke(ctx, '#8a5a32', 5)                # ключница
-    for k in range(4): ctx.move_to(864 + k*36, 800); ctx.line_to(864 + k*36, 830); ctx.set_line_width(5); col(ctx, '#c9a043'); ctx.stroke()
-    ctx.move_to(936, 800); ctx.line_to(936, 840); ctx.stroke()
+    text(ctx, 'КЛЮЧИ', 920, 790, 20, '#f4f1ea')
+    for k in range(4):
+        hx0 = 864 + k*36; ctx.new_path(); ctx.arc(hx0, 812, 6, math.pi, 2*math.pi); ctx.set_line_width(5); col(ctx, '#c9a043'); ctx.stroke()
+        if k != 2:                                                   # 3-й крючок пустой — родители уехали
+            ctx.new_path(); ctx.arc(hx0, 826, 9, 0, 2*math.pi); ctx.set_line_width(4); col(ctx, '#c8ced6'); ctx.stroke()
+            poly(ctx, [(hx0 - 4, 834), (hx0 + 4, 834), (hx0 + 4, 870), (hx0 + 10, 870), (hx0 + 10, 878), (hx0 - 4, 878)], ['#d9d2b8', '#c9a043', '#c8ced6', '#d9d2b8'][k], 3)
+    ctx.new_path(); ctx.arc(936, 826, 10, 0, 2*math.pi); ctx.set_line_width(3); col(ctx, '#d43b30', 0.0); ctx.stroke()
     rrect(ctx, 780, 900, 40, 64, 6); fill_stroke(ctx, '#f4f1ea', 4); rrect(ctx, 790, 914, 20, 22, 4); fill_stroke(ctx, '#e9e2d0', 3)
     # потолочная лампа-плафон (свет)
     sw = math.sin(t*1.3)*0.04
@@ -146,7 +149,35 @@ def prihozhaya(t=0, lamp=1.0):
     glow(ctx, 540 + sw*150, 170, 520, '#ffe6a0', 0.22*lamp)
     # календарь
     ctx.rectangle(150, 1000, 130, 160); fill_stroke(ctx, '#fbf7ea', 4); ctx.rectangle(150, 1000, 130, 40); fill_stroke(ctx, '#c0322e', 4)
-    text(ctx, 'ДЕКАБРЬ', 215, 1028, 20, '#ffffff'); text(ctx, '31', 215, 1120, 70, '#c0322e')
+    text(ctx, 'ДЕКАБРЬ', 215, 1028, 20, '#ffffff'); text(ctx, '31', 215, 1120, 66, '#2a2a2a')
+    ctx.new_path(); ctx.save(); ctx.translate(215, 1098); ctx.rotate(-0.15); ctx.scale(1.25, 1)
+    ctx.arc(0, 0, 44, 0.3, 2*math.pi + 0.6); ctx.restore(); ctx.set_line_width(6); col(ctx, '#e01e1e'); ctx.stroke()
+    # записка мамы на двери
+    ctx.new_path(); ctx.save(); ctx.translate(DOOR[0] + DOOR[2]/2 - 20, DOOR[1] + 460); ctx.rotate(-0.06)
+    ctx.rectangle(-130, -70, 260, 140); fill_stroke(ctx, '#fbf7ea', 4)
+    ctx.rectangle(-30, -82, 60, 22); col(ctx, '#d9d2b8', 0.9); ctx.fill()
+    ctx.save(); ctx.scale(1, 1.15); text(ctx, 'НИКОМУ', 0, -18, 36, '#e01e1e'); text(ctx, 'НЕ ОТКРЫВАТЬ!', 0, 24, 27, '#e01e1e'); ctx.restore()
+    ctx.new_path(); ctx.move_to(-100, 56); ctx.curve_to(-40, 64, 40, 50, 100, 58); ctx.set_line_width(5); col(ctx, '#e01e1e'); ctx.stroke()
+    text(ctx, 'мама ♥', 80, 62, 16, '#2a2a2a'); ctx.restore()
+    # гирлянда по краю стены (под потолком и по правому краю); цвета меняются каждые 0,5 с
+    ph = int(t*2)
+    pal = ['#ff4a4a', '#ffd166', '#6bd3ff', '#9cff8a']
+    for k in range(18):
+        xx = 30 + k*58; yy = 112 + math.sin(k*1.1)*12; c = pal[(k + ph) % 4]
+        if k: ctx.new_path(); ctx.move_to(xx - 58, 112 + math.sin((k-1)*1.1)*12); ctx.line_to(xx, yy); ctx.set_line_width(2.5); col(ctx, '#1a1d24'); ctx.stroke()
+        glow(ctx, xx, yy + 8, 34, c, 0.55); ellipse(ctx, xx, yy + 8, 6, 9, c, 2)
+    for k in range(12):
+        yy = 150 + k*110; xx = 1060 + math.sin(k*1.3)*8; c = pal[(k + ph + 2) % 4]
+        glow(ctx, xx, yy, 34, c, 0.5); ellipse(ctx, xx, yy, 6, 9, c, 2)
+    # коврик у двери, тапочки, детские валенки
+    rrect(ctx, 380, 1580, 320, 90, 12); fill_stroke(ctx, '#4a3a2a', 5)
+    for k in range(7): ctx.new_path(); ctx.move_to(396 + k*44, 1590); ctx.line_to(396 + k*44, 1660); ctx.set_line_width(4); col(ctx, '#6a5a42'); ctx.stroke()
+    text(ctx, 'WELCOME', 540, 1640, 26, '#8a7a5a')
+    for k, (vx, c) in enumerate(((720, '#6a6a72'), (790, '#6a6a72'))):          # валенки
+        ctx.new_path(); ctx.move_to(vx, 1640); ctx.line_to(vx, 1530); ctx.line_to(vx + 50, 1530); ctx.line_to(vx + 50, 1610); ctx.curve_to(vx + 90, 1610, vx + 96, 1640, vx + 90, 1650); ctx.line_to(vx, 1650); ctx.close_path(); fill_stroke(ctx, c, 6)
+        ctx.new_path(); ctx.rectangle(vx, 1530, 50, 18); fill_stroke(ctx, '#d43b30', 4)
+    for k, (sx_, c) in enumerate(((240, '#e8a0b8'), (300, '#e8a0b8'))):         # тапочки
+        ctx.new_path(); ellipse(ctx, sx_, 1700, 32, 18, c, 5); ellipse(ctx, sx_ + 6, 1690, 14, 8, '#ffffff', 0, 0.8)
     return s, ctx
 
 # ============================================================ ГОСТИНАЯ (ёлка, ТВ)
@@ -219,7 +250,8 @@ def gostinaya(t=0, tv='news'):
         glow(ctx, tx, yy + 20, 200, ['#ff6b6b', '#ffd166', '#6bd3ff', '#9cff8a'][k], 0.12*ph)
     for k, (bx, by, c) in enumerate(((-180, 1050, '#e3b23c'), (120, 1000, '#c0322e'), (-60, 1180, '#6bb8ff'), (200, 1170, '#e3b23c'), (-230, 1320, '#c0322e'), (60, 1330, '#f4f1ea'))):
         ellipse(ctx, tx + bx, by, 24, 24, c, 5); ellipse(ctx, tx + bx - 8, by - 8, 7, 5, '#ffffff', 0, 0.7)
-    for bx, bw, bh, c, rc in ((560, 140, 110, '#2f63b8', '#e3b23c'), (690, 110, 80, '#c0322e', '#f4f1ea'), (960, 120, 120, '#3f8f4f', '#e03a3a')):
+    ctx.new_path(); ctx.save(); ctx.translate(tx, 1440); ctx.scale(1, 0.25); ellipse(ctx, 0, 0, 220, 220, '#f4f1ea', 4); ctx.restore()   # пустая подставка-снег: подарков нет
+    for bx, bw, bh, c, rc in ():
         ctx.rectangle(bx, 1460 - bh, bw, bh); fill_stroke(ctx, c, 5)
         ctx.rectangle(bx + bw/2 - 9, 1460 - bh, 18, bh); col(ctx, rc); ctx.fill(); ctx.rectangle(bx, 1460 - bh/2 - 9, bw, 18); ctx.fill()
         ellipse(ctx, bx + bw/2 - 18, 1460 - bh - 10, 18, 12, rc, 4); ellipse(ctx, bx + bw/2 + 18, 1460 - bh - 10, 18, 12, rc, 4)
@@ -228,6 +260,28 @@ def gostinaya(t=0, tv='news'):
     for k in range(3): rrect(ctx, 0 + k*230, 1600, 220, 200, 40); fill_stroke(ctx, '#6a8a46', 5)
     rrect(ctx, 520, 1590, 160, 120, 30); fill_stroke(ctx, '#e3b23c', 5)           # подушка
     for k in range(5): ctx.move_to(540 + k*28, 1600); ctx.line_to(540 + k*28, 1700); ctx.set_line_width(3); col(ctx, '#c0322e'); ctx.stroke()
+    # плед на диване (клетка)
+    ctx.new_path(); poly(ctx, [(20, 1580), (300, 1570), (340, 1920), (40, 1920)], '#3a6aa8', 5)
+    ctx.save(); path(ctx, [(20, 1580), (300, 1570), (340, 1920), (40, 1920)]); ctx.clip()
+    for k in range(8):
+        ctx.new_path(); ctx.rectangle(20 + k*44, 1560, 14, 400); col(ctx, '#f4f1ea', 0.5); ctx.fill()
+        ctx.rectangle(0, 1590 + k*44, 400, 14); col(ctx, '#c0322e', 0.5); ctx.fill()
+    ctx.restore()
+    # столик с миской мандаринов
+    ctx.new_path(); rrect(ctx, 740, 1620, 300, 30, 8); fill_stroke(ctx, '#7a4a2a', 5)
+    for lx in (770, 1000): ctx.new_path(); ctx.rectangle(lx, 1650, 20, 200); fill_stroke(ctx, '#6a3e22', 4)
+    ctx.new_path(); ctx.move_to(800, 1600); ctx.curve_to(810, 1640, 970, 1640, 980, 1600); ctx.close_path(); fill_stroke(ctx, '#f4f1ea', 5)
+    for k, (dx, dy) in enumerate(((830, 1588), (870, 1580), (910, 1584), (950, 1590), (850, 1560), (895, 1556), (935, 1562))):
+        ellipse(ctx, dx, dy, 22, 20, '#f28c28', 4); ellipse(ctx, dx - 6, dy - 8, 5, 3, '#ffd2a0', 0)
+    ellipse(ctx, 895, 1538, 10, 5, '#3f8f4f', 3)
+    # семейное фото на стене
+    ctx.new_path(); ctx.save(); ctx.translate(470, 640); ctx.rotate(0.04)
+    rrect(ctx, -110, -90, 220, 180, 6); fill_stroke(ctx, '#c9a043', 7); ctx.rectangle(-94, -74, 188, 148); col(ctx, '#a8d0e8'); ctx.fill()
+    ctx.rectangle(-94, 30, 188, 44); col(ctx, '#6aa860'); ctx.fill()
+    for (px, py, r, c, hc) in ((-56, -4, 20, '#7a4e32', '#e0b870'), (-14, -10, 22, '#2f5d4a', '#e8a33a'), (26, 12, 16, '#c0322e', '#4a2c1a'), (58, 22, 12, '#f7c9d6', '#c98a4a')):
+        ctx.rectangle(px - r*0.8, py + r*0.8, r*1.6, 74 - py - r*0.8); col(ctx, c); ctx.fill()
+        ellipse(ctx, px, py, r*0.75, r*0.85, '#f1c9a5', 2.5); ellipse(ctx, px, py - r*0.55, r*0.8, r*0.4, hc, 0)
+    ctx.restore()
     clock(ctx, 400, 140, 60, 11, int(4 + t/60) % 60)
     return s, ctx
 
@@ -252,8 +306,15 @@ def kuhnya(t=0):
     ctx.move_to(820, 960); ctx.line_to(1060, 960); ctx.set_line_width(5); col(ctx, OUT); ctx.stroke()
     rrect(ctx, 840, 700, 14, 200, 6); fill_stroke(ctx, '#c8ced6', 3)
     ctx.save(); ctx.translate(950, 780); ctx.rotate(0.06); ctx.rectangle(-70, -60, 140, 120); fill_stroke(ctx, '#ffffff', 3)
-    ellipse(ctx, -20, 10, 30, 30, '#c0322e', 3); ellipse(ctx, -20, -30, 18, 18, '#f3cfb0', 3); text(ctx, 'ДЕДУ', 30, 50, 18, '#2f63b8'); ctx.restore()
-    for k, c in enumerate(('#e3b23c', '#3f8f4f', '#6bb8ff', '#e8404a')): ellipse(ctx, 870 + k*50, 1050 + (k % 2)*40, 14, 14, c, 4)
+    poly(ctx, [(-50, 50), (10, 50), (-8, -6), (-32, -6)], '#e01e1e', 3); ellipse(ctx, -20, -20, 16, 16, '#f3cfb0', 3)
+    poly(ctx, [(-34, -30), (-6, -30), (-20, -56)], '#e01e1e', 3); ellipse(ctx, -20, 0, 14, 14, '#ffffff', 2)
+    text(ctx, 'ДЕД', 38, -10, 18, '#2f63b8'); text(ctx, 'МОРОЗ', 38, 14, 16, '#2f63b8'); ctx.restore()
+    ctx.new_path(); ctx.save(); ctx.translate(940, 1150); ctx.rotate(-0.05); ctx.rectangle(-100, -120, 200, 240); fill_stroke(ctx, '#fff8d8', 3)
+    text(ctx, 'КУПИТЬ:', 0, -78, 28, '#2a2a2a')
+    for i, ln in enumerate(('подарок Кате', 'торт', 'шампанское')):
+        text(ctx, '• ' + ln, 0, -30 + i*44, 22, '#2f63b8')
+        if i: ctx.new_path(); ctx.move_to(-60, -38 + i*44); ctx.line_to(60, -38 + i*44); ctx.set_line_width(3); col(ctx, '#2a2a2a', 0.7); ctx.stroke()
+    ellipse(ctx, 0, -126, 14, 14, '#e8404a', 4); ctx.restore()
     # столешница + плита с кастрюлей (пар)
     ctx.rectangle(0, 1100, 800, 40); fill_stroke(ctx, '#8a5a32', 5)
     ctx.rectangle(0, 1140, 800, 360); col(ctx, '#e8a35a'); ctx.fill()
@@ -334,15 +395,44 @@ def glazok(src_surface, cx=540, cy=900, r=480):
     ctx.arc(cx - r*0.3, cy - r*0.35, r*0.25, 3.6, 4.6); ctx.set_line_width(18); col(ctx, '#ffffff', 0.25); ctx.stroke()
     return s2, ctx
 
+
+def timer(ctx, hhmm='23:04', x=780, y=260, on=1.0):
+    ctx.new_path(); rrect(ctx, x, y, 260, 110, 22); col(ctx, '#0c0d12', 0.92); ctx.fill_preserve(); ctx.set_line_width(5); col(ctx, '#3a1a1a'); ctx.stroke()
+    setfont(ctx, 84); tw = ctx.text_extents('88:88').x_advance
+    ctx.move_to(x + 130 - tw/2, y + 86); ctx.text_path('88:88'); col(ctx, '#ff2a2a', 0.08); ctx.fill()
+    ctx.move_to(x + 130 - tw/2, y + 86); ctx.text_path(hhmm); col(ctx, '#ff2a2a', on); ctx.fill()
+    glow(ctx, x + 130, y + 55, 180, '#ff2a2a', 0.18*on)
+
+def look(src, t=0, lights=(), seed=1):
+    """фон на ~17% темнее и тусклее; световые пятна (screen); пылинки 20–30 шт, 20%; виньетка 0→45%"""
+    s, ctx = canvas(); ctx.set_source_surface(src); ctx.paint()
+    ctx.set_operator(cairo.OPERATOR_HSL_SATURATION); col(ctx, '#7a7a7a', 0.2); ctx.paint()
+    ctx.set_operator(cairo.OPERATOR_OVER); col(ctx, '#000000', 0.17); ctx.paint()
+    ctx.set_operator(cairo.OPERATOR_SCREEN)
+    for (x, y, r, c) in lights: glow(ctx, x, y, r, c, 0.35)
+    ctx.set_operator(cairo.OPERATOR_OVER)
+    rnd = random.Random(seed)
+    for k in range(26):
+        x = (rnd.uniform(0, W) + math.sin(t*0.5 + k)*30) % W; y = (rnd.uniform(0, H) + t*rnd.uniform(10, 30)) % H
+        ellipse(ctx, x, y, rnd.uniform(2, 5), rnd.uniform(2, 5), '#ffffff', 0, 0.2)
+    g = cairo.RadialGradient(W/2, H/2, H*0.28, W/2, H/2, H*0.62); g.add_color_stop_rgba(0, 0, 0, 0, 0); g.add_color_stop_rgba(1, 0, 0, 0, 0.45)
+    ctx.rectangle(0, 0, W, H); ctx.set_source(g); ctx.fill()
+    return s, ctx
+
+def safe_zones(ctx):
+    for r in ((0, 0, W, 200), (0, H - 380, W, 380), (W - 140, 200, 140, H - 580)):
+        ctx.new_path(); ctx.rectangle(*r); col(ctx, '#ff00ff', 0.10); ctx.fill()
+
 # ============================================================ лист с фонами
 def sheet(out):
     import ng_chars as C
     from scene3 import contact_shadow
     items = []
-    s, c = prihozhaya(0.5); items.append((s, 'ПРИХОЖАЯ · дверь кв. 25, глазок, 31 дек'))
-    s, c = gostinaya(0.5, 'alert'); items.append((s, 'ГОСТИНАЯ · ёлка, ТВ «ЭКСТРЕННО»'))
-    s, c = kuhnya(0.5); items.append((s, 'КУХНЯ · флешбэк «час назад»'))
-    s, c = podezd(0.2); c.save(); c.translate(540, 1900); c.scale(1.7, 1.7); C.draw_ded(c, 0, 0, {'bag': True, 'tL': (-130, 300), 'tR': (120, 300)}, 'A'); c.restore()
+    s, c = look(prihozhaya(0.5)[0], 0.5, ((540, 200, 520, '#ffe6a0'), (540, 1620, 300, '#ffe6a0'))); timer(c, '23:04'); items.append((s, 'ПРИХОЖАЯ · записка, ключи, таймер'))
+    s, c = look(gostinaya(0.5, 'alert')[0], 0.5, ((280, 940, 420, '#ff3030'), (830, 1100, 420, '#ffd166'))); items.append((s, 'ГОСТИНАЯ · ёлка, ТВ, фото, мандарины'))
+    k0, _ = kuhnya(0.5); s, c = look(k0, 0.5, ((540, 400, 600, '#ffd9a0'),)); c.set_operator(cairo.OPERATOR_HSL_COLOR); col(c, '#a07a4a', 0.55); c.paint(); c.set_operator(cairo.OPERATOR_OVER)
+    rrect(c, 340, 230, 400, 90, 20); col(c, '#000000', 0.6); c.fill(); text(c, 'ЧАС НАЗАД', 540, 292, 56, '#ffffff'); items.append((s, 'КУХНЯ · флешбэк, сепия, список'))
+    s, c = podezd(0.2); s, c = look(s, 0.2, ((540, 170, 600, '#ffe6a0'),)); c.save(); c.translate(560, 2180); c.scale(1.25, 1.25); C.draw_ded(c, 0, 0, {'bag': True}); c.restore()
     s, c = glazok(s, 540, 900, 520); items.append((s, 'ПОДЪЕЗД В ГЛАЗОК · Дед за дверью'))
     sc = 0.45; Wd = int(W*sc*4 + 50*5); Hd = int(H*sc + 160)
     big = cairo.ImageSurface(cairo.FORMAT_RGB24, Wd, Hd); ctx = cairo.Context(big)
