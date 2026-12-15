@@ -5,7 +5,7 @@ import sys, os, math, random, subprocess
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import cairo, numpy as np, cv2
 import ng_bg as B, ng_bg2 as B2, ng_chars as C
-from ng_tl import CLIPS, SFX, HITS, FEAR, CUT_FLASH, DUR, speaking
+from ng_tl import CLIPS, SFX, HITS, FEAR, CUT_FLASH, DUR, STORY_DUR, speaking, story
 from scene2 import OUT, col, poly, ellipse, rrect, path, fill_stroke
 from scene3 import frame_of
 
@@ -604,13 +604,13 @@ def sh_tag(ctx, t, lt):                         # 56.0–57.8 бирка кру�
     return 'present'
 
 def sh_open(ctx, t, lt):                        # 57.8–59.5 Катя тянет бант / крик Лёши
-    if t < 58.55:
+    if t < 58.3:
         ctx.save(); cam(ctx, 560, 1720 - 426*1.6 + 160, 2.3); hall(ctx, t, 0.8)
         put(ctx, C.draw_katya, 560, 1720, 1.6, emo('спокойствие', letter=False, tL=(-60, 140), tR=(60, 120 - 30*ease(lt/0.6)), face=dict(look=(0, 0.7), mouth='E', brow=-0.2, pup=1.0)))
         gift(ctx, 560, 1430, 0.6, open_k=ease(lt/0.7)*0.4)
         ctx.restore()
     else:
-        z = 2.3*(1 + 0.3*ease((t - 58.55)/0.2))
+        z = 2.3*(1 + 0.3*ease((t - 58.3)/0.2))
         ctx.save(); cam(ctx, 450, 1720 - 614*1.25 + 80, z); hall(ctx, t, 0.8)
         put(ctx, C.draw_lesha, 450, 1720, 1.25, emo('крик', 'lesha', t, tL=(-120, 40), tR=(160, 60), phone=False, lean=10, sweat=True))
         ctx.restore()
@@ -637,10 +637,10 @@ SHOTS = [(0.0, 2.8, sh_glazok_face), (2.8, 5.3, sh_lesha_back), (5.3, 8.3, sh_le
          (31.0, 33.4, sh_reach), (33.4, 34.2, sh_eyes), (34.2, 35.6, sh_glazok_face), (35.6, 39.6, sh_rule2),
          (39.6, 41.6, sh_phone), (41.6, 45.8, sh_call), (45.8, 48.3, sh_who), (48.3, 50.0, sh_silence),
          (50.0, 52.3, sh_handle), (52.3, 53.5, sh_hide), (53.5, 56.0, sh_box_floor), (56.0, 57.8, sh_tag),
-         (57.8, 59.3, sh_open), (59.3, DUR, sh_final)]
+         (57.8, 59.3, sh_open), (59.3, STORY_DUR + 5, sh_final)]
 
 def frame(i):
-    t = i/FPS
+    tvid = i/FPS; t = story(tvid)
     s = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H); ctx = cairo.Context(s)
     for a, b, fn in SHOTS:
         if a <= t < b or (fn is sh_final and t >= a): break
@@ -659,7 +659,7 @@ def frame(i):
     if kind in ('present', 'flash'): particles(ctx, t)
     vignette(ctx)
     if kind == 'present' and not (39.6 <= t < 41.6): timer(ctx, t)
-    if kind != 'final': sfx_words(ctx, t); subtitles(ctx, t)
+    if kind != 'final': sfx_words(ctx, t); subtitles(ctx, tvid)
     # белая вспышка 0.07 с на склейке; флешбэк — 3 кадра
     fl = 0.1 if any(abs(t - c) < 0.1 for c in CUT_FLASH) else 0.07
     if lt < fl and a > 0 and fn is not sh_final: col(ctx, '#ffffff', 0.85*(1 - lt/fl)); ctx.paint()

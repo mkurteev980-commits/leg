@@ -4,7 +4,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import numpy as np
 from scipy import signal
 from scipy.io import wavfile
-from ng_tl import CLIPS, DUR
+from ng_tl import CLIPS, DUR, S
 
 SR = 48000; N = int(DUR*SR) + SR
 rng = np.random.default_rng(3)
@@ -14,7 +14,8 @@ def env(n, a=0.005, r=0.2):
 def lp(x, f, o=2): b, a = signal.butter(o, min(f/(SR/2), 0.99)); return signal.lfilter(b, a, x)
 def hp(x, f, o=2): b, a = signal.butter(o, f/(SR/2), 'high'); return signal.lfilter(b, a, x)
 def bp(x, f1, f2): b, a = signal.butter(2, [f1/(SR/2), f2/(SR/2)], 'band'); return signal.lfilter(b, a, x)
-def add(buf, x, t0, g=1.0):
+def add(buf, x, t0, g=1.0, raw=False):
+    if not raw: t0 = S(t0)
     i = int(t0*SR); j = min(len(buf), i + len(x)); buf[i:j] += x[:j - i]*g
 def noise(d): return rng.standard_normal(int(d*SR))
 
@@ -87,7 +88,7 @@ def build():
     # метель (кроме флешбэка и финала), сильнее в звонке
     wind = lp(noise(DUR + 1), 700)*0.6 + bp(noise(DUR + 1), 600, 1800)*0.2*(0.5 + 0.5*np.sin(2*np.pi*0.23*T[:int((DUR + 1)*SR)]))
     wind = wind[:N]; wmask = np.ones(N)*0.18
-    wmask[(T > 8.3) & (T < 12.6)] = 0.04; wmask[(T > 41.6) & (T < 45.8)] = 0.5; wmask[T > 59.3] = 0
+    wmask[(T > 8.3) & (T < 12.6)] = 0.04; wmask[(T > S(41.6)) & (T < S(45.8))] = 0.5; wmask[T > S(59.3)] = 0
     amb += wind*signal.savgol_filter(wmask, 4801, 2)
     # часы: тик-так в прихожей; гул лампы
     for k in np.arange(2.8, 59.3, 0.5):
@@ -120,11 +121,11 @@ def build():
         if c['who'] == 'dictor': af = 'aresample=48000,highpass=f=250,lowpass=f=4500'
         subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', c['file'], '-af', af, '-ac', '1', '-ar', str(SR), tmp], check=True)
         sr, x = wavfile.read(tmp); x = x.astype(np.float32)/32768
-        add(vo, x, c['t'], 1.0)
+        add(vo, x, c['t'], 1.0, raw=True)
     # ducking музыки и ветра под голос; тишина 48.3–49.4 (только часы)
     envv = signal.savgol_filter(np.abs(vo), 9601, 1); duck = 1 - 0.65*np.clip(envv*8, 0, 1)
     mus *= duck; wind_part = amb*1.0
-    sil = (T > 48.3) & (T < 49.4); mus[sil] = 0
+    sil = (T > S(48.3)) & (T < S(49.4)); mus[sil] = 0
     mix = mus + amb*np.where(sil, 0.0, 1.0) + fx + vo
     for k in np.arange(48.3, 49.4, 0.5): add(mix, tick(), k, 1.2)
     mix[T > DUR] = 0
