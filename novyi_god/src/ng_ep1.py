@@ -124,6 +124,27 @@ def blit(ctx, s):
     ctx.set_source_surface(s); ctx.get_source().set_filter(cairo.FILTER_BILINEAR); ctx.paint()
 
 # ------------------------------------------------------------------ живые детали
+def anchor(ctx, cx, cy, t):
+    """диктор новостей: пиджак, галстук, чёткое лицо, говорит"""
+    from pilot_chars2 import head_base, F
+    from scene3 import face
+    ctx.save(); ctx.translate(cx, cy)
+    ctx.rectangle(-170, -80, 340, 160); ctx.set_source(B.grad(ctx, 0, -80, 0, 80, [(0, '#2a4a8a'), (1, '#14264e')])); ctx.fill()
+    for k in range(6): ctx.rectangle(-170 + k*60, -80, 2, 160); col(ctx, '#ffffff', 0.06); ctx.fill()
+    ctx.save(); ctx.translate(0, 6); ctx.scale(0.72, 0.72)
+    poly(ctx, [(-150, 160), (150, 160), (130, 70), (60, 48), (-60, 48), (-130, 70)], '#20232c', 5)
+    poly(ctx, [(-32, 48), (32, 48), (0, 110)], '#f4f1ea', 4); poly(ctx, [(-10, 54), (10, 54), (14, 120), (0, 140), (-14, 120)], '#b01c22', 3)
+    ctx.rectangle(-22, 22, 44, 34); fill_stroke(ctx, '#e8bf9a', 5)
+    ctx.translate(0, -40)
+    head_base(ctx, 54, 68, '#e8bf9a', 0.72)
+    talk = speaking('dictor', t)
+    face(ctx, dict(er=16, ex=22, ey=-6, iris='#4a3a2a', lid=0.25, lashes=False, bags=False, bw=7, bc='#2a2018', my=40, mk=0.9, blush=False),
+         F(look=(0.0, 0.0), mouth=('AOEMO'[int(t*11) % 5] if talk else 'M'), brow=0.5 + 0.3*math.sin(t*3), blink=1.0 if (t % 3.1) < 0.12 else 0))
+    ctx.move_to(-56, -16); ctx.curve_to(-62, -92, 62, -96, 56, -16); ctx.curve_to(40, -50, 10, -58, -20, -50); ctx.curve_to(-40, -44, -52, -30, -56, -16)
+    fill_stroke(ctx, '#3a2a20', 5)
+    ctx.move_to(-20, -50); ctx.curve_to(0, -66, 30, -64, 50, -46); ctx.set_line_width(3); col(ctx, '#5a4030'); ctx.stroke()
+    ctx.restore(); ctx.restore()
+
 def tv_screen(ctx, t, mode):
     sx, sy, sw, sh = 112, 822, 336, 240
     ctx.save(); rrect(ctx, sx, sy, sw, sh, 12); ctx.clip()
@@ -131,7 +152,7 @@ def tv_screen(ctx, t, mode):
         ctx.rectangle(sx, sy, sw, sh); col(ctx, '#0b0c10'); ctx.fill()
     else:
         ctx.rectangle(sx, sy, sw, sh); col(ctx, '#1f3f7a'); ctx.fill()
-        rrect(ctx, sx + 120, sy + 40, 100, 140, 30); fill_stroke(ctx, '#2a2d36', 4); ellipse(ctx, sx + 170, sy + 40, 34, 40, '#d9b494', 4)
+        anchor(ctx, sx + sw/2, sy + 78, t)
         ctx.rectangle(sx, sy + 150, sw, 54); col(ctx, '#d42020' if int(t*4) % 2 else '#ff3030'); ctx.fill()
         setf(ctx, 38); tw = ctx.text_extents('ЭКСТРЕННО').x_advance; ctx.move_to(sx + sw/2 - tw/2, sy + 190); col(ctx, '#ffffff'); ctx.show_text('ЭКСТРЕННО')
         ctx.rectangle(sx, sy + 204, sw, 36); col(ctx, '#0e1530'); ctx.fill()
@@ -181,39 +202,53 @@ def timer(ctx, t):
         if f <= t < f + 0.6: on = 1.0 if int((t - f)*6.6) % 2 == 0 else 0.15
     B.timer(ctx, hh, 780, 260, on)
 
-def subtitles(ctx, t):
+def _cap_word(ctx, w, x, y, size, fill):
+    setf(ctx, size)
+    for dy, a in ((10, 0.18), (7, 0.25), (4, 0.35)):
+        ctx.move_to(x, y + dy); ctx.text_path(w); col(ctx, '#0d0c12', a); ctx.fill()
+    ctx.move_to(x, y); ctx.text_path(w); ctx.set_line_width(5); ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+    col(ctx, '#1a1820'); ctx.stroke_preserve(); col(ctx, fill); ctx.fill()
+
+_PAGES = None
+def pages():
+    """страницы до 2 строк: (t0, t1, [[(слово, старт, ключ)]])"""
+    global _PAGES
+    if _PAGES is not None: return _PAGES
+    s = cairo.ImageSurface(cairo.FORMAT_RGB24, 10, 10); ctx = cairo.Context(s); setf(ctx, 78)
+    sp = ctx.text_extents('  ').x_advance*1.05; out = []
     for c in CLIPS:
-        ws = [(w, c['t'] + a, c['t'] + b) for w, a, b in c['words']]
-        if not (ws[0][1] - 0.05 <= t <= ws[-1][2] + 0.45): continue
-        # разбиваем на строки по ширине
-        lines, cur, wsum = [], [], 0; setf(ctx, 92)
+        ws = [(w.lstrip('*'), c['t'] + a, w.startswith('*'), c['t'] + b) for w, a, b in c['words']]
+        lines, cur, wid = [], [], 0
         for w in ws:
-            tw = ctx.text_extents(w[0].lstrip('*').upper() + ' ').x_advance
-            if cur and wsum + tw > 860: lines.append(cur); cur, wsum = [], 0
-            cur.append(w); wsum += tw
+            tw = ctx.text_extents(w[0]).x_advance
+            if cur and wid + sp + tw > 900: lines.append(cur); cur, wid = [], 0
+            wid += (sp if cur else 0) + tw; cur.append(w)
         lines.append(cur)
-        li = 0
-        for i, ln in enumerate(lines):
-            if t >= ln[0][1] - 0.02: li = i
-        show = [(lines[li], True)] + ([(lines[li + 1], False)] if li + 1 < len(lines) else [])
-        y0 = 1400 - (len(show) - 1)*104
-        for k, (ln, current) in enumerate(show):
-            size = 92 if current else 70
-            setf(ctx, size); sp = size*0.28
-            items = [(w[0].lstrip('*').upper(), w[0].startswith('*'), w[1]) for w in ln]
-            wid = [ctx.text_extents(x[0]).x_advance for x in items]
-            x = W/2 - (sum(wid) + sp*(len(items) - 1))/2; y = y0 + k*104
-            for (txt, key, ts), ww in zip(items, wid):
-                if current and t < ts - 0.02: x += ww + sp; continue
-                sc = 1.0
-                if current: sc = 1 + 0.1*max(0, 1 - (t - ts)/0.133)
-                fill = ('#ff2a2a' if key else '#ffffff') if current else '#8A8FA3'
-                ctx.save(); ctx.translate(x + ww/2, y); ctx.scale(sc, sc); ctx.translate(-ww/2, 0)
-                ctx.move_to(4, 6); ctx.text_path(txt); col(ctx, '#000000', 0.6); ctx.fill()          # тень вниз 6 px
-                ctx.move_to(0, 0); ctx.text_path(txt); ctx.set_line_width(16 if current else 12); ctx.set_line_join(cairo.LINE_JOIN_ROUND); col(ctx, '#000000'); ctx.stroke_preserve()
-                col(ctx, fill); ctx.fill(); ctx.restore()
-                x += ww + sp
-        return
+        for k in range(0, len(lines), 2):
+            pg = lines[k:k + 2]; out.append([pg[0][0][1] - 0.05, pg[-1][-1][3] + 0.35, [[(w, ts, key) for w, ts, key, _ in L] for L in pg]])
+    for a, b in zip(out, out[1:]):
+        a[1] = min(a[1], b[0])
+    _PAGES = out; return out
+
+def subtitles(ctx, t):
+    pg = None
+    for p in pages():
+        if p[0] <= t < p[1]: pg = p
+    if not pg: return
+    lines = pg[2]; size = 78
+    setf(ctx, size); sp0 = ctx.text_extents('  ').x_advance*1.05
+    mw = max(sum(ctx.text_extents(w).x_advance for w, _, _ in L) + sp0*(len(L) - 1) for L in lines)
+    if mw > 990: size *= 990/mw
+    y0 = 1560 - (len(lines) - 1)*size*0.5
+    for li, L in enumerate(lines):
+        setf(ctx, size); sp = ctx.text_extents('  ').x_advance*1.05
+        wid = [ctx.text_extents(w).x_advance for w, _, _ in L]
+        x = W/2 - (sum(wid) + sp*(len(L) - 1))/2
+        for (w, ts, key), ww in zip(L, wid):
+            c = '#8e8e9e' if t < ts else ('#ff2a2a' if key else '#ffffff')
+            sc = 1 + 0.1*max(0, 1 - (t - ts)/0.13) if t >= ts else 1
+            ctx.save(); ctx.translate(x + ww/2, y0 + li*size*1.06); ctx.scale(sc, sc); _cap_word(ctx, w, -ww/2, 0, size, c); ctx.restore()
+            x += ww + sp
 
 def sfx_words(ctx, t):
     for ts, txt, x, y, size, rotd in SFX:
