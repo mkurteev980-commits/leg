@@ -58,8 +58,8 @@ def draw_lesha(ctx, x, floor, st={}):
         p = hip + u*60 + n*sx*30; ctx.move_to(*p); ctx.curve_to(*(p + u*20 + n*sx*8), *(p + u*34), *(p + u*44 - n*sx*6)); ctx.set_line_width(3); col(ctx, '#8f2422'); ctx.stroke()
     poly(ctx, [sh - n*34 + u*2, sh + n*34 + u*2, sh + n*30 - u*14, sh - n*30 - u*14], '#f4f1ea', 5)   # горловина
     sL, sR = sh - n*64, sh + n*64
-    eL, hL = ik(sL, sh + np.array(st.get('tL', (-90, 210))), 118, 112, 1)
-    eR, hR = ik(sR, sh + np.array(st.get('tR', (84, 200))), 118, 112, -1)
+    eL, hL = ik(sL, sh + np.array(st.get('tL', (-58, 224))), 118, 112, 1)
+    eR, hR = ik(sR, sh + np.array(st.get('tR', (58, 224))), 118, 112, -1)
     tube(ctx, [sL, eL, hL], 40, '#c0322e'); tube(ctx, [sR, eR, hR], 40, '#c0322e')
     for h_, e_ in ((hL, eL), (hR, eR)):
         d = (h_ - e_)/np.linalg.norm(h_ - e_); c = h_ - d*14

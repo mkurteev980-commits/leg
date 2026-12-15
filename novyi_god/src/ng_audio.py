@@ -87,10 +87,10 @@ def build():
     # метель (кроме флешбэка и финала), сильнее в звонке
     wind = lp(noise(DUR + 1), 700)*0.6 + bp(noise(DUR + 1), 600, 1800)*0.2*(0.5 + 0.5*np.sin(2*np.pi*0.23*T[:int((DUR + 1)*SR)]))
     wind = wind[:N]; wmask = np.ones(N)*0.18
-    wmask[(T > 8.3) & (T < 12.6)] = 0.04; wmask[(T > 41.6) & (T < 45.8)] = 0.5; wmask[T > 59.5] = 0
+    wmask[(T > 8.3) & (T < 12.6)] = 0.04; wmask[(T > 41.6) & (T < 45.8)] = 0.5; wmask[T > 59.3] = 0
     amb += wind*signal.savgol_filter(wmask, 4801, 2)
     # часы: тик-так в прихожей; гул лампы
-    for k in np.arange(2.8, 59.5, 0.5):
+    for k in np.arange(2.8, 59.3, 0.5):
         if 8.3 < k < 12.6 or 18 < k < 22 or 35.6 < k < 39.6: continue
         add(amb, tick(), k, 0.8 if k % 1 < 0.5 else 0.55)
     amb += np.sin(2*np.pi*100*T)*0.006
@@ -107,9 +107,8 @@ def build():
     add(fx, pik(), 48.5); add(fx, creak(1.9, 300), 50.2, 1.0)
     for t0 in (54.0, 55.0, 56.2, 56.9, 57.5, 58.0, 58.4): add(fx, box_tick(), t0, 1.0)
     add(fx, slap(), 58.3, 0.6)
-    add(fx, boom(), 59.45, 1.3)
-    for k in range(4): add(fx, heartbeat(), 59.9 + k*0.75, 0.9)
-    add(fx, boom(), 62.0, 0.6)
+    add(fx, boom(), 59.3, 1.3)
+    for k in range(2): add(fx, heartbeat(), 59.6 + k*0.6, 0.9)
     # голоса
     for c in CLIPS:
         if not c['file']: continue
@@ -128,7 +127,7 @@ def build():
     sil = (T > 48.3) & (T < 49.4); mus[sil] = 0
     mix = mus + amb*np.where(sil, 0.0, 1.0) + fx + vo
     for k in np.arange(48.3, 49.4, 0.5): add(mix, tick(), k, 1.2)
-    mix[T > 62.6] = 0
+    mix[T > DUR] = 0
     mix = mix/np.max(np.abs(mix))*0.92
     st = np.stack([mix, mix], 1)
     out = os.path.join(HERE, '..', 'ep1', 'audio.wav')

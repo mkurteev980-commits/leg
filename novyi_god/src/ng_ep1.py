@@ -300,10 +300,10 @@ def title_card(ctx, lt):
     ctx.push_group()
     setf(ctx, 64)
     for i, ln in enumerate(('КАК ВЫЖИТЬ', 'В НОВОГОДНЮЮ НОЧЬ')):
-        tw = ctx.text_extents(ln).x_advance; y = 470 + i*76
+        tw = ctx.text_extents(ln).x_advance; y = 420 + i*76
         ctx.move_to(W/2 - tw/2 + 5, y + 6); ctx.text_path(ln); col(ctx, '#000000', 0.6); ctx.fill()
         ctx.move_to(W/2 - tw/2, y); ctx.text_path(ln); ctx.set_line_width(12); ctx.set_line_join(cairo.LINE_JOIN_ROUND); col(ctx, '#000000'); ctx.stroke_preserve(); col(ctx, '#ffffff'); ctx.fill()
-    s = back_out(lt/0.3); ctx.save(); ctx.translate(W/2, 612); ctx.scale(s, s)
+    s = back_out(lt/0.3); ctx.save(); ctx.translate(W/2, 556); ctx.scale(s, s)
     setf(ctx, 46); t = 'ЧАСТЬ 1'; tw = ctx.text_extents(t).x_advance
     rrect(ctx, -tw/2 - 34, -38, tw + 68, 70, 35); col(ctx, '#e8202a'); ctx.fill_preserve(); ctx.set_line_width(5); col(ctx, '#ffffff'); ctx.stroke()
     ctx.move_to(-tw/2, 16); col(ctx, '#ffffff'); ctx.show_text(t); ctx.restore()
@@ -321,19 +321,41 @@ def flash_label(ctx, txt, lt):
 def hall(ctx, t, door_handle=0.0):
     blit(ctx, bg('pri', t)); handle(ctx, door_handle)
 
+GZ = (540, 1050, 440)        # центр и радиус глазка на экране
+def door_close(ctx, t):
+    """дверь изнутри очень близко: обивка с ромбами, гвоздики, табличка 25, свечение гирлянды"""
+    ctx.save(); cam(ctx, 540, 900, 3.4); blit(ctx, bg('pri', t)); ctx.restore()
+    ctx.rectangle(0, 0, W, H); col(ctx, '#3a160e', 0.25); ctx.fill()
+    ph = int(t*2)
+    for k, (x, y) in enumerate(((0, 500), (0, 1300), (W, 800), (W, 1600))):
+        c = ['#ff4a4a', '#ffd166', '#6bd3ff', '#9cff8a'][(k + ph) % 4]; B.glow(ctx, x, y, 420, c, 0.28)
+    pass
+
+def peephole(ctx, t, z=1.0):
+    cx, cy, r = GZ
+    ctx.save(); ctx.arc(cx, cy, r, 0, 2*math.pi); ctx.clip()
+    ctx.translate(cx, cy); ctx.scale(r/520*z, r/520*z); ctx.translate(-540, -900); blit(ctx, glazok_img('face')); ctx.restore()
+    for lw, c in ((58, OUT), (48, '#b8902e'), (20, '#f0d070')):
+        ctx.arc(cx, cy, r + 26, 0, 2*math.pi); ctx.set_line_width(lw); col(ctx, c); ctx.stroke()
+    ctx.arc(cx, cy, r + 50, 0, 2*math.pi); ctx.set_line_width(6); col(ctx, OUT); ctx.stroke()
+    ctx.arc(cx - r*0.3, cy - r*0.35, r*0.25, 3.6, 4.6); ctx.set_line_width(16); col(ctx, '#ffffff', 0.25); ctx.stroke()
+
 def sh_glazok_face(ctx, t, lt):
+    door_close(ctx, t)
     z = 1.0 + 0.1*ease(lt/2.8)
     if t >= 34.2: z = 1.0 + 0.3*ease((t - 34.2)/0.2)
-    ctx.save(); cam(ctx, 540, 900, z); blit(ctx, glazok_img('face')); ctx.restore()
+    peephole(ctx, t, z)
     if t < 3: title_card(ctx, lt)
     return 'present'
 
 def sh_lesha_back(ctx, t, lt):                 # 2.8–5.3: Лёша пятится от двери
-    k = ease(lt/2.5); z = 1.22 + 0.06*k
+    k = back_out(lt/0.35); z = 1.22 + 0.06*ease(lt/2.5)
     ctx.save(); cam(ctx, 540, 1150, z); hall(ctx, t)
-    x = lerp(560, 400, k); fl = 1700; s = 1.25
+    x = lerp(600, 420, k) - 30*ease((lt - 0.6)/1.9); fl = 1700; s = 1.25
+    tr = 6*math.sin(t*38)
     shadow(ctx, x, fl, 160)
-    put(ctx, C.draw_lesha, x, fl, s, emo('страх', 'lesha', t, walk=lt*7, wdir=-1, lean=-6, tL=(-80, 170), tR=(90, 160), phone=False, tilt=-6))
+    put(ctx, C.draw_lesha, x, fl, s, emo('страх', 'lesha', t, walk=lt*6 if lt > 0.6 else None, wdir=-1, lean=-14*k + 4*ease((lt - 0.6)/1),
+        drop=-40*math.sin(min(1, lt/0.35)*math.pi), tL=(-40, 70 + tr), tR=(50, 60 - tr), phone=False, tilt=-8))
     ctx.restore(); return 'present'
 
 def sh_lesha_fall(ctx, t, lt):                 # 5.3–8.3: падает на пол, шепчет
@@ -345,7 +367,7 @@ def sh_lesha_fall(ctx, t, lt):                 # 5.3–8.3: падает на п
         z = 2.3 + 0.1*ease((lt - 1.4)/1.6); cx, cy = 400, 1700 - (614 - 180)*1.25 + 60
     ctx.save(); cam(ctx, cx, cy, z); hall(ctx, t)
     shadow(ctx, 400, 1700, 180)
-    put(ctx, C.draw_lesha, 400, 1700, 1.25, emo('шёпот' if lt > 0.5 else 'страх', 'lesha', t, drop=drop, lean=-4, tL=(-120, 260), tR=(120, 250), phone=False, tilt=-10, sweat=True))
+    put(ctx, C.draw_lesha, 400, 1700, 1.25, emo('шёпот' if lt > 0.5 else 'страх', 'lesha', t, drop=drop, lean=-10, tL=(-150, 300), tR=(30 + 20*ease((lt - 1.2)/0.6), 300 - 230*ease((lt - 1.2)/0.6)), phone=False, tilt=-10, sweat=True))
     ctx.restore(); return 'present'
 
 def sh_flashback(ctx, t, lt):                  # 8.3–12.6 кухня, «час назад»
@@ -365,7 +387,7 @@ def sh_flashback(ctx, t, lt):                  # 8.3–12.6 кухня, «час
 
 def sofa_kids(ctx, t, fear_k, lesha_emo='страх', katya_emo='страх'):
     put(ctx, C.draw_katya, 600, 1830, 1.05, emo(katya_emo, 'katya', t, drop=40, tL=(-40, 120), tR=(40, 120), letter=True, tilt=-6 + 4*math.sin(t*3)))
-    put(ctx, C.draw_lesha, 330, 1850, 1.05, emo(lesha_emo, 'lesha', t, drop=70, tL=(-70, 230), tR=(70, 240), phone=False, tilt=6))
+    put(ctx, C.draw_lesha, 330, 1850, 1.05, emo(lesha_emo, 'lesha', t, drop=70, tL=(-40, 150 + 5*math.sin(t*30)), tR=(190, 140), phone=False, tilt=6))
 
 def sh_room(ctx, t, lt):                       # 12.6–14.8 гостиная, ТВ «экстренно»
     z = 1.0 + 0.08*ease(lt/2.2)
@@ -396,7 +418,7 @@ def rule_scene(ctx, which, side, t):
     elif which == 1:
         put(ctx, C.draw_lesha, 540 - 40*math.sin(t*2), 1600, 0.8, emo('страх', lean=-10, tL=(-60, 150), tR=(60, 150), phone=False, walk=t*5, wdir=-1))
     elif side == 'bad':
-        ctx.save(); ctx.translate(540, 1130); rrect(ctx, -230, -70, 460, 120, 40); fill_stroke(ctx, '#ffffff', 5)
+        ctx.save(); ctx.translate(300, 1180); ctx.scale(0.85, 0.85); rrect(ctx, -230, -70, 460, 120, 40); fill_stroke(ctx, '#ffffff', 5)
         poly(ctx, [(-40, 48), (10, 48), (-50, 100)], '#ffffff', 5); ctx.rectangle(-46, 40, 52, 12); col(ctx, '#ffffff'); ctx.fill()
         setf(ctx, 36); txt = '«Лёшенька, это я…»'; tw = ctx.text_extents(txt).x_advance; ctx.move_to(-tw/2, 2); col(ctx, '#c01818'); ctx.show_text(txt); ctx.restore()
         put(ctx, C.draw_lesha, 560, 1600, 0.8, emo('спокойствие', tR=rel((700, 1180), 560, 1600, 0.8, LESHA_SH), tL=(-80, 210), phone=False, lean=6))
@@ -419,15 +441,22 @@ def badge(ctx, x, y, good):
 RULE_TXT = {1: ('ОТКРЫТЬ ДЕДУ МОРОЗУ', 'ПОСМОТРЕТЬ В ГЛАЗОК И ОТОЙТИ'),
             2: ('ПОВЕРИТЬ «МАМИНОМУ» ГОЛОСУ', 'ПРОВЕРИТЬ ГЛАЗОК — ЭТО ОН')}
 
+def blurred_hall():
+    if 'blur' not in _CACHE:
+        a = surf_np(bg('pri', 0))[..., :3].copy(); a = cv2.GaussianBlur(a, (0, 0), 26)
+        a = (a.astype(np.float32)*0.4).astype(np.uint8); o = np.zeros((H, W, 4), np.uint8); o[..., :3] = a
+        s0 = cairo.ImageSurface.create_for_data(memoryview(o), cairo.FORMAT_RGB24, W, H)
+        s1 = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H); c = cairo.Context(s1); c.set_source_surface(s0); c.paint(); _CACHE['blur'] = s1
+    return _CACHE['blur']
+
 def rule_screen(ctx, t, lt, which):
-    col(ctx, '#121219'); ctx.paint()
-    B.glow(ctx, 540, 960, 900, '#3a1a2a', 0.5)
-    for k, (side, y0, frm) in enumerate((('bad', 300, '#e0202a'), ('good', 790, '#22b04a'))):
+    ctx.save(); cam(ctx, 540, 960, 1.0 + 0.03*lt); blit(ctx, blurred_hall()); ctx.restore()
+    for k, (side, y0, frm) in enumerate((('bad', 300, '#e0202a'), ('good', 830, '#22b04a'))):
         d = lt - (0.15 + k*0.35); kk = back_out(d/0.3) if d > 0 else 0
         if kk <= 0: continue
         off = (1 - kk)*(-1100 if k == 0 else 1100)
         ctx.save(); ctx.translate(off, 0)
-        x0, w, h = 60, 960, 460
+        x0, w, h = 30, 1020, 500
         ctx.save(); rrect(ctx, x0, y0, w, h, 26); ctx.clip()
         ctx.translate(x0, y0); s = w/1080; ctx.scale(s, s); ctx.translate(0, -(1612 - h/s))
         rule_scene(ctx, which, side, t); ctx.restore()
@@ -452,7 +481,7 @@ def sh_knock2(ctx, t, lt):                      # 22.0–24.0 стук, Катя
     z = 1.05 + 0.04*lt
     ctx.save(); cam(ctx, 560, 1120, z); hall(ctx, t)
     kx = lerp(980, 640, ease(lt/1.6)); shadow(ctx, kx, 1720, 110); shadow(ctx, 230, 1720, 160)
-    put(ctx, C.draw_lesha, 230, 1720, 1.25, emo('страх', tL=(-80, 200), tR=(80, 190), phone=False, lean=-4))
+    put(ctx, C.draw_lesha, 230, 1720, 1.25, emo('страх', tL=(-50, 80), tR=(60, 70), phone=False, lean=-8, drop=-30*math.sin(min(1, ((t - 22.1) % 0.3)/0.3)*math.pi) if t < 23 else 0))
     put(ctx, C.draw_katya, kx, 1720, 1.25, emo('спокойствие', 'katya', t, walk=lt*11 if lt < 1.6 else None, wdir=-1, letter=True, face=dict(look=(-0.8, -0.3), mouth=mouth_for('katya', t, 'E'), brow=-0.3, pup=1.0)))
     ctx.restore(); return 'present'
 
@@ -528,7 +557,7 @@ def sh_call(ctx, t, lt):                        # 41.6–45.8 Лёша слуш�
     else: z, cx, cy = 2.5 + 0.1*ease((lt - 2.1)/2), 470, 1720 - 614*1.25 + 60
     ctx.save(); cam(ctx, cx, cy, z); hall(ctx, t)
     shadow(ctx, 470, 1720, 160)
-    put(ctx, C.draw_lesha, 470, 1720, 1.25, emo('страх', tR=(60, -10), tL=(-80, 210), phone=True, tilt=8, face=dict(look=(-0.4, 0.2), mouth='O', brow=-1.4, pup=0.5)))
+    put(ctx, C.draw_lesha, 470 + 6*math.sin(t*1.3), 1720, 1.25, emo('страх', tR=(70, -40), tL=(30, 170), phone=True, tilt=10, lean=-3 + 3*math.sin(t*1.7), face=dict(look=(-0.4, 0.2), mouth='O', brow=-1.4, pup=0.5)))
     ctx.restore()
     if t < 43: B.glow(ctx, 540, 600, 500, '#a0c8ff', 0.08)
     return 'present'
@@ -544,7 +573,7 @@ def sh_silence(ctx, t, lt):                     # 48.3–50.0 тишина, та
     z = 1.0 + 0.05*lt
     ctx.save(); cam(ctx, 540, 1000, z); hall(ctx, t)
     put(ctx, C.draw_katya, 300, 1720, 1.15, emo('страх', letter=False, tL=(60, 60), tR=(80, 70)))
-    put(ctx, C.draw_lesha, 420, 1720, 1.2, emo('страх', tL=(-120, 120), tR=(80, 200), phone=True, face=dict(look=(0.9, -0.1), mouth='X', brow=-1.4, pup=0.45)))
+    put(ctx, C.draw_lesha, 420, 1720, 1.2, emo('страх', tL=(-150, 110), tR=(40, 120 + 4*math.sin(t*35)), phone=True, lean=-5, face=dict(look=(0.9, -0.1), mouth='X', brow=-1.4, pup=0.45)))
     ctx.restore(); return 'present'
 
 def sh_handle(ctx, t, lt):                      # 50.0–52.3 ручка опускается сама
@@ -553,10 +582,11 @@ def sh_handle(ctx, t, lt):                      # 50.0–52.3 ручка опу�
     return 'present'
 
 def sh_hide(ctx, t, lt):                        # 52.3–53.5 Катя прячется за Лёшу
-    k = ease(lt/0.6)
+    k = ease(lt/0.6); b = ease(lt/1.1)
     ctx.save(); cam(ctx, 460, 1240, 1.55 + 0.05*lt); hall(ctx, t, 0.8)
-    put(ctx, C.draw_katya, lerp(260, 380, k), 1700, 1.2, emo('страх', letter=False, tL=(60, 40), tR=(90, 60), tilt=10))
-    put(ctx, C.draw_lesha, 470, 1720, 1.25, emo('страх', tL=(-150, 150), tR=(90, 200), phone=False, lean=-6))
+    put(ctx, C.draw_katya, lerp(260, 300, k), 1700, 1.2, emo('страх', letter=False, tL=(60, 40), tR=(90, 60), tilt=10))
+    put(ctx, C.draw_lesha, lerp(520, 400, b), 1720, 1.25, emo('страх', tL=(-170, 120), tR=(110, 50), phone=False, lean=-12, walk=lt*7 if lt < 1.1 else None, wdir=-1,
+        face=dict(look=(0.9, -0.2), mouth='O', brow=-1.6, pup=0.4)))
     ctx.restore(); return 'present'
 
 def sh_box_floor(ctx, t, lt):                   # 53.5–56.0 коробка выползает из-под двери
@@ -586,19 +616,18 @@ def sh_open(ctx, t, lt):                        # 57.8–59.5 Катя тяне�
         ctx.restore()
     return 'present'
 
-def sh_final(ctx, t, lt):                       # 59.5– финальная карточка
-    col(ctx, '#000000'); ctx.paint()
-    if lt < 0.35: return 'final'
-    a = ease((lt - 0.35)/0.5); ctx.push_group()
-    B.glow(ctx, 540, 960, 700, '#6a0a14', 0.5)
+def sh_final(ctx, t, lt):                       # 59.3–61.0 стоп-кадр крика + надпись
+    sh_open(ctx, 59.25, 59.25 - 57.8)
+    col(ctx, '#000000', 0.6*ease(lt/0.25)); ctx.paint()
+    a = ease(lt/0.3); ctx.push_group()
+    B.glow(ctx, 540, 960, 700, '#6a0a14', 0.4)
     setf(ctx, 78)
     for i, ln in enumerate(('ПРОДОЛЖЕНИЕ', 'СЛЕДУЕТ…')):
         tw = ctx.text_extents(ln).x_advance; ctx.move_to(540 - tw/2, 820 + i*96); ctx.text_path(ln); ctx.set_line_width(10); col(ctx, '#000000'); ctx.stroke_preserve(); col(ctx, '#ffffff'); ctx.fill()
-    s = back_out((lt - 0.7)/0.3); ctx.save(); ctx.translate(540, 1050); ctx.scale(s, s)
-    setf(ctx, 48); txt = 'ЧАСТЬ 2 — УЖЕ В ПРОФИЛЕ'; tw = ctx.text_extents(txt).x_advance
+    s = back_out((lt - 0.15)/0.3); ctx.save(); ctx.translate(540, 1050); ctx.scale(s, s)
+    setf(ctx, 48); txt = 'ЧАСТЬ 2 — В ПРОФИЛЕ'; tw = ctx.text_extents(txt).x_advance
     rrect(ctx, -tw/2 - 36, -46, tw + 72, 80, 40); col(ctx, '#e8202a'); ctx.fill(); ctx.move_to(-tw/2, 14); col(ctx, '#ffffff'); ctx.show_text(txt); ctx.restore()
     setf(ctx, 30); txt = 'КАК ВЫЖИТЬ В НОВОГОДНЮЮ НОЧЬ · ЧАСТЬ 1'; tw = ctx.text_extents(txt).x_advance; ctx.move_to(540 - tw/2, 1200); col(ctx, '#9aa0b4'); ctx.show_text(txt)
-    gift(ctx, 540, 640, 0.9)
     ctx.pop_group_to_source(); ctx.paint_with_alpha(a)
     return 'final'
 
@@ -608,7 +637,7 @@ SHOTS = [(0.0, 2.8, sh_glazok_face), (2.8, 5.3, sh_lesha_back), (5.3, 8.3, sh_le
          (31.0, 33.4, sh_reach), (33.4, 34.2, sh_eyes), (34.2, 35.6, sh_glazok_face), (35.6, 39.6, sh_rule2),
          (39.6, 41.6, sh_phone), (41.6, 45.8, sh_call), (45.8, 48.3, sh_who), (48.3, 50.0, sh_silence),
          (50.0, 52.3, sh_handle), (52.3, 53.5, sh_hide), (53.5, 56.0, sh_box_floor), (56.0, 57.8, sh_tag),
-         (57.8, 59.5, sh_open), (59.5, DUR, sh_final)]
+         (57.8, 59.3, sh_open), (59.3, DUR, sh_final)]
 
 def frame(i):
     t = i/FPS
@@ -628,13 +657,12 @@ def frame(i):
     kind = fn(ctx, t, lt)
     ctx.restore()
     if kind in ('present', 'flash'): particles(ctx, t)
-    if t < 59.5: vignette(ctx)
+    vignette(ctx)
     if kind == 'present' and not (39.6 <= t < 41.6): timer(ctx, t)
     if kind != 'final': sfx_words(ctx, t); subtitles(ctx, t)
     # белая вспышка 0.07 с на склейке; флешбэк — 3 кадра
     fl = 0.1 if any(abs(t - c) < 0.1 for c in CUT_FLASH) else 0.07
-    if lt < fl and a > 0: col(ctx, '#ffffff', 0.85*(1 - lt/fl)); ctx.paint()
-    if 59.45 <= t < 59.5: col(ctx, '#000000'); ctx.paint()
+    if lt < fl and a > 0 and fn is not sh_final: col(ctx, '#ffffff', 0.85*(1 - lt/fl)); ctx.paint()
     s.flush()
     return bytes(s.get_data())
 
